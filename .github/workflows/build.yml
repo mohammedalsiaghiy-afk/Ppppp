@@ -36,40 +36,47 @@ jobs:
       - name: Fix Android build issues
         working-directory: temp_project
         run: |
-          # التعامل مع build.gradle أو build.gradle.kts
-          if [ -f android/app/build.gradle.kts ]; then
-            echo "Using build.gradle.kts"
-            sed -i 's/compileSdk = .*/compileSdk = 36/' android/app/build.gradle.kts
-            
-            # إضافة dependencies
-            cat >> android/app/build.gradle.kts << 'EOF'
+          echo "=== Checking android/app ==="
+          ls -la android/app/
 
-          dependencies {
-              implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
-              implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
-              implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
-              implementation("com.google.mlkit:text-recognition-korean:16.0.1")
-          }
-          EOF
+          if [ -f android/app/build.gradle.kts ]; then
+            echo ">>> Updating build.gradle.kts"
+            sed -i 's/compileSdk = [0-9]\+/compileSdk = 36/' android/app/build.gradle.kts
+            sed -i 's/targetSdk = [0-9]\+/targetSdk = 36/' android/app/build.gradle.kts
+
+            echo "" >> android/app/build.gradle.kts
+            echo "dependencies {" >> android/app/build.gradle.kts
+            echo '    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")' >> android/app/build.gradle.kts
+            echo '    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")' >> android/app/build.gradle.kts
+            echo '    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")' >> android/app/build.gradle.kts
+            echo '    implementation("com.google.mlkit:text-recognition-korean:16.0.1")' >> android/app/build.gradle.kts
+            echo "}" >> android/app/build.gradle.kts
 
           elif [ -f android/app/build.gradle ]; then
-            echo "Using build.gradle"
-            sed -i 's/compileSdk = .*/compileSdk = 36/' android/app/build.gradle
-            sed -i 's/compileSdkVersion .*/compileSdk = 36/' android/app/build.gradle || true
+            echo ">>> Updating build.gradle"
+            sed -i 's/compileSdk = [0-9]\+/compileSdk = 36/' android/app/build.gradle
+            sed -i 's/compileSdkVersion [0-9]\+/compileSdkVersion 36/' android/app/build.gradle || true
+            sed -i 's/targetSdk = [0-9]\+/targetSdk = 36/' android/app/build.gradle
+            sed -i 's/targetSdkVersion [0-9]\+/targetSdkVersion 36/' android/app/build.gradle || true
 
-            cat >> android/app/build.gradle << 'EOF'
-
-          dependencies {
-              implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
-              implementation 'com.google.mlkit:text-recognition-devanagari:16.0.1'
-              implementation 'com.google.mlkit:text-recognition-japanese:16.0.1'
-              implementation 'com.google.mlkit:text-recognition-korean:16.0.1'
-          }
-          EOF
+            echo "" >> android/app/build.gradle
+            echo "dependencies {" >> android/app/build.gradle
+            echo "    implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'" >> android/app/build.gradle
+            echo "    implementation 'com.google.mlkit:text-recognition-devanagari:16.0.1'" >> android/app/build.gradle
+            echo "    implementation 'com.google.mlkit:text-recognition-japanese:16.0.1'" >> android/app/build.gradle
+            echo "    implementation 'com.google.mlkit:text-recognition-korean:16.0.1'" >> android/app/build.gradle
+            echo "}" >> android/app/build.gradle
           else
-            echo "ERROR: No build.gradle or build.gradle.kts found!"
+            echo "ERROR: No build.gradle or build.gradle.kts found"
             ls -la android/app/
             exit 1
+          fi
+
+          echo "=== After update ==="
+          if [ -f android/app/build.gradle.kts ]; then
+            grep -E "compileSdk|targetSdk" android/app/build.gradle.kts || true
+          else
+            grep -E "compileSdk|targetSdk" android/app/build.gradle || true
           fi
 
       - name: Build Release APK

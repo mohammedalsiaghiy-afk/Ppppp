@@ -22,33 +22,27 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Clean old android folder
+      - name: Create clean Flutter project
         run: |
-          rm -rf android
-          rm -rf ios
-          rm -rf linux
-          rm -rf macos
-          rm -rf windows
-          rm -rf web
+          flutter create --platforms=android --project-name docuhub --org com.docuhub temp_project
 
-      - name: Create Flutter project
-        run: flutter create --platforms=android --project-name docuhub --org com.docuhub .
-
-      - name: Copy main.dart
+      - name: Setup project files
         run: |
-          mkdir -p lib
-          cp main.dart lib/main.dart
+          # نسخ الملفات الحقيقية
+          cp pubspec.yaml temp_project/pubspec.yaml
+          cp main.dart temp_project/lib/main.dart
 
-      - name: Get dependencies
-        run: flutter pub get
+          cd temp_project
+          flutter pub get
 
-      - name: Fix ML Kit + compileSdk
+      - name: Fix Android build issues
+        working-directory: temp_project
         run: |
           # رفع compileSdk إلى 36
-          sed -i 's/compileSdk = .*/compileSdk = 36/' android/app/build.gradle || true
+          sed -i 's/compileSdk = .*/compileSdk = 36/' android/app/build.gradle
           sed -i 's/compileSdkVersion .*/compileSdk = 36/' android/app/build.gradle || true
 
-          # إضافة dependencies الخاصة بـ ML Kit
+          # إضافة حزم اللغات المطلوبة لـ ML Kit
           cat >> android/app/build.gradle << 'EOF'
 
           dependencies {
@@ -59,11 +53,12 @@ jobs:
           }
           EOF
 
-      - name: Build APK
+      - name: Build Release APK
+        working-directory: temp_project
         run: flutter build apk --release --no-shrink
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: DocuHub-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: temp_project/build/app/outputs/flutter-apk/app-release.apk

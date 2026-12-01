@@ -22,11 +22,22 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Clean old android folder
+        run: |
+          rm -rf android
+          rm -rf ios
+          rm -rf linux
+          rm -rf macos
+          rm -rf windows
+          rm -rf web
+
       - name: Create Flutter project
         run: flutter create --platforms=android --project-name docuhub --org com.docuhub .
 
       - name: Copy main.dart
-        run: cp main.dart lib/main.dart
+        run: |
+          mkdir -p lib
+          cp main.dart lib/main.dart
 
       - name: Get dependencies
         run: flutter pub get

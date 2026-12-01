@@ -36,33 +36,27 @@ jobs:
       - name: Fix Android build issues
         working-directory: temp_project
         run: |
-          echo "=== Checking files ==="
-          ls -la android/app/
+          echo "=== قبل التعديل ==="
+          cat android/app/build.gradle.kts || cat android/app/build.gradle
 
           if [ -f android/app/build.gradle.kts ]; then
-            echo ">>> Found build.gradle.kts"
-            
+            # إجبار compileSdk و targetSdk بقوة
             sed -i 's/compileSdk = .*/compileSdk = 36/' android/app/build.gradle.kts
             sed -i 's/targetSdk = .*/targetSdk = 36/' android/app/build.gradle.kts
+            
+            # احتياطي
             sed -i 's/compileSdkVersion = .*/compileSdk = 36/' android/app/build.gradle.kts || true
             sed -i 's/targetSdkVersion = .*/targetSdk = 36/' android/app/build.gradle.kts || true
-
-            echo "=== Content after update ==="
-            cat android/app/build.gradle.kts
-
-          elif [ -f android/app/build.gradle ]; then
-            echo ">>> Found build.gradle"
-            sed -i 's/compileSdk .*/compileSdk 36/' android/app/build.gradle
-            sed -i 's/compileSdkVersion .*/compileSdkVersion 36/' android/app/build.gradle || true
-            sed -i 's/targetSdk .*/targetSdk 36/' android/app/build.gradle
-            sed -i 's/targetSdkVersion .*/targetSdkVersion 36/' android/app/build.gradle || true
-            
-            echo "=== Content after update ==="
-            cat android/app/build.gradle
           else
-            echo "ERROR: No gradle file found"
-            exit 1
+            sed -i 's/compileSdk .*/compileSdk 36/' android/app/build.gradle
+            sed -i 's/targetSdk .*/targetSdk 36/' android/app/build.gradle
+            sed -i 's/compileSdkVersion .*/compileSdkVersion 36/' android/app/build.gradle || true
+            sed -i 's/targetSdkVersion .*/targetSdkVersion 36/' android/app/build.gradle || true
           fi
+
+          echo ""
+          echo "=== بعد التعديل ==="
+          cat android/app/build.gradle.kts || cat android/app/build.gradle
 
       - name: Build Release APK
         working-directory: temp_project

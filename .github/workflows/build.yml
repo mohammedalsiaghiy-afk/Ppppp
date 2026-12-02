@@ -30,15 +30,28 @@ jobs:
           cp pubspec.yaml temp_project/pubspec.yaml
           cp main.dart temp_project/lib/main.dart
           cd temp_project
+          sed -i 's/file_picker: .*/file_picker: ^10.3.8/' pubspec.yaml
+          sed -i 's/syncfusion_flutter_pdf: .*/syncfusion_flutter_pdf: ^33.2.13/' pubspec.yaml
+          grep -n "file_picker\|syncfusion" pubspec.yaml
           flutter pub get
+
+      - name: Force compileSdk 36 for all plugins
+        run: |
+          mkdir -p ~/.gradle/init.d
+          echo 'allprojects {' > ~/.gradle/init.d/force-sdk.gradle
+          echo '  afterEvaluate { p ->' >> ~/.gradle/init.d/force-sdk.gradle
+          echo '    if (p.hasProperty("android")) {' >> ~/.gradle/init.d/force-sdk.gradle
+          echo '      try { p.android.compileSdk = 36 } catch (Throwable t) { p.android.compileSdkVersion(36) }' >> ~/.gradle/init.d/force-sdk.gradle
+          echo '    }' >> ~/.gradle/init.d/force-sdk.gradle
+          echo '  }' >> ~/.gradle/init.d/force-sdk.gradle
+          echo '}' >> ~/.gradle/init.d/force-sdk.gradle
+          cat ~/.gradle/init.d/force-sdk.gradle
 
       - name: Fix Android config
         working-directory: temp_project
         run: |
           sed -i 's/compileSdk = .*/compileSdk = 36/' android/app/build.gradle.kts
           sed -i 's/targetSdk = .*/targetSdk = 36/' android/app/build.gradle.kts
-          sed -i 's/flutter.compileSdkVersion/36/g' android/app/build.gradle.kts
-          sed -i 's/flutter.targetSdkVersion/36/g' android/app/build.gradle.kts
           echo '' >> android/app/build.gradle.kts
           echo 'dependencies {' >> android/app/build.gradle.kts
           echo '    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")' >> android/app/build.gradle.kts
@@ -46,16 +59,12 @@ jobs:
           echo '    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")' >> android/app/build.gradle.kts
           echo '    implementation("com.google.mlkit:text-recognition-korean:16.0.1")' >> android/app/build.gradle.kts
           echo '}' >> android/app/build.gradle.kts
-          mkdir -p android/app
-          echo '-dontwarn com.google.mlkit.vision.text.chinese.**' > android/app/proguard-rules.pro
-          echo '-dontwarn com.google.mlkit.vision.text.devanagari.**' >> android/app/proguard-rules.pro
-          echo '-dontwarn com.google.mlkit.vision.text.japanese.**' >> android/app/proguard-rules.pro
-          echo '-dontwarn com.google.mlkit.vision.text.korean.**' >> android/app/proguard-rules.pro
+          echo '-dontwarn com.google.mlkit.vision.text.**' > android/app/proguard-rules.pro
           echo '-keep class com.google.mlkit.** { *; }' >> android/app/proguard-rules.pro
 
       - name: Build APK
         working-directory: temp_project
-        run: flutter build apk --release --no-shrink
+        run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
